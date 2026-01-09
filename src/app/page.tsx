@@ -31,9 +31,9 @@ const STEP_CONFIG: Record<Exclude<QuizStep, 'archetype' | 'generation'>, any> = 
     secondaryTitle: 'Constraints (Отказ)',
   },
   filter: {
-    title: 'The Filter (С кем вам не по пути)',
-    description: 'С какими людьми или подходами вы не сработаетесь — даже за большие деньги?',
-    placeholder: 'Примеры: Любители бюрократии, Фанаты "презентаций вместо результата", Те, кто боится неопределенности...',
+    title: 'The Filter (С кем вам по пути)',
+    description: 'С какими людьми или подходами вам комфортно работать и почему. (Агент сам поймет, кого отсечь)',
+    placeholder: 'Примеры: Ориентированы на практику, Берут ответственность, Ценят прозрачность, Думают системно...',
   },
   anchor: {
     title: 'The Anchor (Человеческая трещина)',
@@ -120,6 +120,126 @@ export default function Home() {
     }
   };
 
+  // Separate hook for rewriting to isolate state
+  const { messages: rewriteMessages, append: appendRewrite, isLoading: isRewriting, setMessages: setRewriteMessages } = useChat({
+    api: '/api/rewrite',
+    body: { context: { archetype: data.archetype } }, // Pass minimal context, tone & text passed in append
+    onFinish: (message: any) => {
+      console.log('Rewrite finished');
+    }
+  });
+
+  // Effect to parse rewrite results
+  useEffect(() => {
+    const lastMessage = rewriteMessages[rewriteMessages.length - 1];
+    if (lastMessage && lastMessage.role === 'assistant') {
+      const parts = lastMessage.content.split('---').map((p: string) => {
+        // Remove potential prefixes like "Legend:", "Pitch:", "Networker:" and trim
+        return p.replace(/^(Legend|Pitch|Networker|1\.|2\.|3\.)\s*[:.-]?\s*/i, '').trim();
+      });
+      setParsedResults({
+        legend: parts[0] || '',
+        pitch: parts[1] || '',
+        networker: parts[2] || '',
+      });
+    }
+  }, [rewriteMessages]);
+
+  const handleRewrite = (tone: string) => {
+    // Clear previous rewrite messages to avoid confusion or just append new request
+    // Ideally we want fresh start, but append works.
+    // We need to pass current text and desired tone.
+    // The useChat 'body' is static for the session usually, but we can pass extra data in 'data' field of append?
+    // actually Vercel AI SDK 'append' takes a message.
+    // Better way: pass data via custom headers or stick to body if it was dynamic.
+    // Actually, simplest is to use 'body' prop in useChat but it is static.
+    // Wait, 'body' in useChat is not dynamic? It is. but triggers on reload() usually?
+    // Let's us 'reload' with new body? No, 'append' adds a user message.
+    // We will encode JSON in the user message content OR use a separate fetch if we don't need chat history?
+    // But we want streaming.
+    // Let's use the standard 'data' payload of append if supported, or just put JSON in content for custom backend to parse?
+    // Backend expects: { currentResults, tone, context }
+    // The standard useChat sends 'messages'.
+    // Creating a specialized rewrite fetch might be cleaners BUT we want streaming.
+    // Solution: Pass params in the 'body' of reload? No.
+    // Solution: Pass data as a hidden part of the prompt sent to backend, but backend ignores prompt text?
+    // Let's try: append({ role: 'user', content: 'Rewrite', data: { ... } }) -> experimental property?
+
+    // Let's re-use the standard way for this specific "task":
+    // We will perform a new 'append' but we need to pass dynamic body.
+    // useChat body is reactive! So we update state then append. 
+    // But we need to be sure state is updated.
+
+    // ALTERNATIVE: Use `reload` with `body` option (available in recent SDK?)
+    // Check docs: reload({ data, body }) - yes.
+    // But we are not reloading the main chat. We are using a separate useChat.
+
+    // Let's try setting body state and calling append.
+  };
+
+  // Re-thinking: useChat is great for specific conversation.
+  // Rewrite is single-turn req-res.
+  // We can just use `reload` on the SECOND useChat instance with new body params?
+  // But reload repeats last message. We don't have messages yet.
+
+  // Cleanest implementation for Vercel AI SDK custom streaming payload:
+  // Update body definition to use a state reference, then call prompt.
+  const [rewriteBody, setRewriteBody] = useState<any>({});
+
+  const triggerRewrite = (tone: string) => {
+    setRewriteBody({
+      currentResults: parsedResults, // Use current state of results (could be already rewritten, that's fine/good)
+      tone,
+      context: { archetype: data.archetype }
+    });
+    // We need to wait for state update? 
+    // In React 18 auto-batching might handle it, but safer to use useEffect or a ref?
+    // Actually, useChat body is read on request start.
+    // Let's force a render cycle or use a Ref for stable access if needed, but state is usually fine if we wait.
+    // Better: set body in useChat options directly if possible? No.
+
+    // WORKAROUND: Just use `isLoading` to block UI, and in useEffect if body changed, trigger? No, loops.
+
+    // Let's use the `body` property of `append` if it existed.. it doesnt.
+    // Let's use `handleSubmit`? 
+
+    // REAL SOLUTION: The `useChat` hook body property is reactive.
+    // We setRewriteBody(...) -> Render -> Component updates hook config -> We call append().
+  };
+
+  useEffect(() => {
+    if (rewriteBody.tone) {
+      appendRewrite({ role: 'user', content: 'Перепиши' });
+      setRewriteBody({}); // Reset trigger? No, keep it for the request duration? 
+      // Actually if we reset immediately, the request might pick up empty body.
+      // Let's keep it until next rewrite.
+    }
+  }, [rewriteBody]); // Watch out for infinite loops if parsedResults changes!
+  // This is risky. 
+
+  // ROBUST APPROACH:
+  // Dont use useChat `body`. Use `headers` or encode in message?
+  // Or just use a simple `fetch` and handle the stream manually?
+  // The user wants streaming. Manual stream handling is verbose.
+
+  // Let's use the `data` prop of `append`?
+  // `append(message, { data: ... })` - SDK documentation says options allow `data`.
+  // Let's try that.
+
+  const onRewriteTone = (tone: string) => {
+    // Send data as JSON in content to bypass Body limitations and ensure backend gets it
+    const payload = {
+      currentResults: parsedResults,
+      tone,
+      context: { archetype: data.archetype }
+    };
+
+    appendRewrite({
+      role: 'user',
+      content: JSON.stringify(payload),
+    });
+  };
+
   const renderStep = () => {
     if (step === 'archetype') return <ArchetypeSelector />;
     if (step === 'generation') {
@@ -127,12 +247,14 @@ export default function Home() {
         <ResultScreen
           results={parsedResults}
           isLoading={isLoading && !parsedResults.legend}
+          isRewriting={isRewriting}
           onReset={reset}
-          onRegenerate={() => append({ role: 'user', content: 'Перегенерируй мою презентацию' })}
+          onRegenerate={() => reload()} // Reload main chat
+          onRewrite={onRewriteTone}
         />
       );
     }
-
+    // ... rest of steps
     const config = STEP_CONFIG[step as keyof typeof STEP_CONFIG];
     return (
       <QuestionScreen

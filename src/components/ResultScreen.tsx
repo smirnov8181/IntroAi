@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardBody, Button, Snippet, Skeleton } from "@heroui/react";
-import { Copy, RefreshCw, Check, Home, Sparkles } from "lucide-react";
+import { Copy, RefreshCw, Check, Home, Sparkles, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 
@@ -14,15 +14,33 @@ interface ResultScreenProps {
     isLoading: boolean;
     onReset: () => void;
     onRegenerate: () => void;
+    onRewrite: (tone: string) => void;
+    isRewriting: boolean;
 }
 
-export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: ResultScreenProps) => {
+const TONES = [
+    { id: 'neutral', emoji: '🧊', label: 'Холодный' },
+    { id: 'rational', emoji: '🧠', label: 'Рациональный' },
+    { id: 'hard', emoji: '🔥', label: 'Жёсткий' },
+    { id: 'cutting', emoji: '🚫', label: 'Отсекающий' },
+    { id: 'ironic', emoji: '🎭', label: 'Ироничный' },
+];
+
+export const ResultScreen = ({ results, isLoading, onReset, onRegenerate, onRewrite, isRewriting }: ResultScreenProps) => {
     const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
+    const [activeTone, setActiveTone] = useState('neutral');
+    const [isToneOpen, setIsToneOpen] = useState(false);
 
     const handleCopy = (text: string, id: string) => {
         navigator.clipboard.writeText(text);
         setCopiedIndex(id);
         setTimeout(() => setCopiedIndex(null), 2000);
+    };
+
+    const handleToneChange = (toneId: string) => {
+        if (toneId === activeTone) return;
+        setActiveTone(toneId);
+        onRewrite(toneId);
     };
 
     const variants = [
@@ -31,7 +49,7 @@ export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: Resu
         { id: 'networker', title: 'Нетворкер (The Networker)', description: 'Для интро в рабочих чатах', content: results.networker },
     ];
 
-    if (isLoading) {
+    if (isLoading && !isRewriting) { // Show skeleton only on initial full generation
         return (
             <div className="flex flex-col gap-6 w-full max-w-4xl px-4">
                 {[1, 2, 3].map((i) => (
@@ -50,10 +68,13 @@ export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: Resu
         <div className="flex flex-col gap-8 w-full max-w-4xl px-4 py-8">
             <div className="text-center mb-4">
                 <h2 className="text-3xl font-bold text-white mb-2">Ваша самопрезентация готова</h2>
-                <p className="text-white/40">Мы создали 3 варианта под разные задачи</p>
+                <div className="flex flex-col items-center gap-4 mt-6">
+                    {/* Tone selection moved to popover */}
+                </div>
+                {isRewriting && <p className="text-xs text-primary animate-pulse mt-2">Переписываем тон...</p>}
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
+            <div className={`grid grid-cols-1 gap-6 transition-all duration-300 ${isRewriting ? 'opacity-50 blur-[1px]' : ''}`}>
                 {variants.map((variant, index) => (
                     <motion.div
                         key={variant.id}
@@ -79,7 +100,7 @@ export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: Resu
                                     </Button>
                                 </div>
 
-                                <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-white/80 whitespace-pre-wrap leading-relaxed">
+                                <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-white/80 whitespace-pre-wrap leading-relaxed min-h-[100px]">
                                     {variant.content}
                                 </div>
                             </CardBody>
@@ -88,7 +109,7 @@ export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: Resu
                 ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8">
+            <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8 relative">
                 <Button
                     variant="flat"
                     size="lg"
@@ -98,15 +119,35 @@ export const ResultScreen = ({ results, isLoading, onReset, onRegenerate }: Resu
                 >
                     Начать сначала
                 </Button>
-                <Button
-                    color="primary"
-                    size="lg"
-                    onPress={onRegenerate}
-                    startContent={<RefreshCw className="w-4 h-4" />}
-                    className="font-bold shadow-lg shadow-primary/20"
-                >
-                    Генерировать еще раз
-                </Button>
+
+                <div className="relative">
+                    <Button
+                        color="primary"
+                        size="lg"
+                        onPress={() => setIsToneOpen(!isToneOpen)}
+                        startContent={<Settings2 className="w-4 h-4" />} // Using Settings2 as placeholder for specialized icon if needed
+                        className="font-bold shadow-lg shadow-primary/20"
+                        isDisabled={isRewriting}
+                    >
+                        Сменить тон
+                    </Button>
+
+                    {isToneOpen && (
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 p-2 bg-[#1A1A1A] border border-white/10 rounded-2xl shadow-xl flex flex-col gap-1 w-48 z-50 animate-in fade-in zoom-in duration-200">
+                            <div className="text-xs text-white/40 px-2 py-1 uppercase tracking-widest">Выберите подачу</div>
+                            {TONES.map((tone) => (
+                                <button
+                                    key={tone.id}
+                                    onClick={() => handleToneChange(tone.id)}
+                                    className={`flex items-center gap-3 w-full px-3 py-2 rounded-xl text-left transition-all ${activeTone === tone.id ? 'bg-primary text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                >
+                                    <span className="text-lg">{tone.emoji}</span>
+                                    <span className="text-sm font-medium">{tone.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );
