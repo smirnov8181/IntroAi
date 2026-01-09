@@ -9,22 +9,22 @@ import { motion } from "framer-motion";
 const archetypes = [
     {
         id: 'founder' as Archetype,
-        title: 'Founder / CEO',
-        description: 'Метрики, видение, стратегия и рост бизнеса.',
+        title: 'Founder (Основатель)',
+        description: 'Я принимаю решения без разрешения.',
         image: '/founder-icon-v2.png',
         color: 'from-orange-500 to-red-600',
     },
     {
         id: 'engineer' as Archetype,
-        title: 'Engineer / Tech',
-        description: 'Стек технологий, алгоритмы, PnL и архитектура.',
+        title: 'Engineer (Инженер)',
+        description: 'Я доверяю только работающим системам.',
         image: '/engineer-icon-v2.png',
         color: 'from-blue-500 to-indigo-600',
     },
     {
         id: 'corporate' as Archetype,
-        title: 'Corporate / Manager',
-        description: 'Управление командами, бюджеты и процессы.',
+        title: 'Corporate (Лидер)',
+        description: 'Я усиливаю сложные организации.',
         image: '/corporate-icon-v2.png',
         color: 'from-emerald-500 to-teal-600',
     },
@@ -37,9 +37,9 @@ export const ArchetypeSelector = () => {
         <div className="flex flex-col gap-6 w-full max-w-4xl px-4">
             <div className="text-center mb-8">
                 <h1 className="text-4xl font-bold mb-4 mb-2 bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
-                    Кто вы сегодня?
+                    Из какой позиции вы смотрите на мир?
                 </h1>
-                <p className="text-white/40">Выберите роль, чтобы мы настроили тональность интервью</p>
+                <p className="text-white/40">Оптика, которая определяет ваши решения</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

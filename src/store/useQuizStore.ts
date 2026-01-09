@@ -14,8 +14,8 @@ interface QuizState {
 const initialData: QuizData = {
     archetype: null,
     frame: '',
-    weight: [],
-    vector: '',
+    weight: { fact: '', price: '' },
+    vector: { focus: '', constraints: '' },
     filter: '',
     anchor: '',
 };

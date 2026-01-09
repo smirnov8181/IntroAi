@@ -12,29 +12,33 @@ import { useEffect, useState } from "react";
 
 const STEP_CONFIG: Record<Exclude<QuizStep, 'archetype' | 'generation'>, any> = {
   frame: {
-    title: 'The Frame (Оптика)',
-    description: 'Как бы вы назвали свою роль одним звучным словосочетанием? Избегайте скучных названий.',
-    placeholder: 'Например: Архитектор трафика, Проводник в мир Web3...',
+    title: 'The Frame (Какую игру вы играете?)',
+    description: 'Если убрать должности и титулы — в какую игру вы реально играете? Оптика, а не самооценка.',
+    placeholder: 'Примеры: Строю системы под нагрузкой, Делаю идеи исполнимыми, Ломаю устаревшие правила...',
   },
   weight: {
-    title: 'The Weight (Вес)',
-    description: 'Ваши самые твердые достижения. Цифры, бренды, экзиты, выручка.',
-    placeholder: 'Например: Вывел стартап на $1M ARR, Работал с Google, 10 лет в нише...',
+    title: 'The Weight (Вес: Факт & Цена)',
+    description: 'Ваши твердые результаты и цена, которую вы за них заплатили. Цена создает доверие.',
+    placeholder: 'Fact (Факт): Проверяемый результат (50+ клиентов, Вывод в топ-5, Команда 12 человек)',
+    secondaryPlaceholder: 'Price (Цена): Чем это стоило? (Ошибки в стратегии, Медленный рост, Конфликты, Потерянное время)',
+    secondaryTitle: 'Price (Цена)',
   },
   vector: {
-    title: 'The Vector (Вектор)',
-    description: 'На чем сфокусировано ваше внимание прямо сейчас? Ваша главная цель.',
-    placeholder: 'Например: Строю SaaS для маркетологов, Ищу партнеров в ОАЭ...',
+    title: 'The Vector (Настоящее & Отказ)',
+    description: 'Куда направлено 80% внимания сейчас и от чего вы отказываетесь ради фокуса.',
+    placeholder: 'Focus (Фокус): Что получает 80% внимания? (Строю систему продаж, Готовлю продукт к масштабированию)',
+    secondaryPlaceholder: 'Constraints (Отказ): Что я сознательно НЕ делаю? (Не беру новые проекты, Не работаю с корпорациями)',
+    secondaryTitle: 'Constraints (Отказ)',
   },
   filter: {
-    title: 'The Filter (Фильтр)',
-    description: 'Кого вы ищете и кого хотите отсечь? Ваши Anti-goals.',
-    placeholder: 'Например: Ищу инвесторов раунда А, Не работаю с инфобизнесом...',
+    title: 'The Filter (С кем вам не по пути)',
+    description: 'С какими людьми или подходами вы не сработаетесь — даже за большие деньги?',
+    placeholder: 'Примеры: Любители бюрократии, Фанаты "презентаций вместо результата", Те, кто боится неопределенности...',
   },
   anchor: {
-    title: 'The Anchor (Якорь)',
-    description: 'Ваша человеческая деталь. Хобби, странность или увлечение.',
-    placeholder: 'Например: Пробежал 5 марафонов, Коллекционирую старые винилы...',
+    title: 'The Anchor (Человеческая трещина)',
+    description: 'Какая деталь в вас ломает ожидание? Не просто хобби, а то, что выбивается из образа.',
+    placeholder: 'Примеры: Бегаю ультрамарафоны, Рисую граффити, Люблю одиночество, Медитирую каждый день...',
   },
 };
 
@@ -79,15 +83,23 @@ export default function Home() {
     }
   }, [messages]);
 
-  const handleNext = async (value: string) => {
+  const handleNext = async (value: string | { primary: string; secondary: string }) => {
     const steps: QuizStep[] = ['archetype', 'frame', 'weight', 'vector', 'filter', 'anchor', 'generation'];
     const currentIndex = steps.indexOf(step);
 
     // Сохраняем данные
-    if (step === 'weight') {
-      updateData('weight', value.split(',').map(s => s.trim()).filter(Boolean));
-    } else if (step !== 'archetype' && step !== 'generation') {
-      updateData(step as any, value);
+    if (typeof value === 'object') {
+      if (step === 'weight') {
+        updateData('weight', { fact: value.primary, price: value.secondary });
+      } else if (step === 'vector') {
+        updateData('vector', { focus: value.primary, constraints: value.secondary });
+      }
+    } else {
+      // Handle "frame", "filter", "anchor"
+      // Also handle legacy strings if any
+      if (step !== 'archetype' && step !== 'generation' && step !== 'weight' && step !== 'vector') {
+        updateData(step as any, value);
+      }
     }
 
     if (currentIndex < steps.length - 1) {

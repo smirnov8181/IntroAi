@@ -3,8 +3,14 @@ export type Archetype = 'founder' | 'engineer' | 'corporate' | null;
 export interface QuizData {
     archetype: Archetype;
     frame: string;
-    weight: string[];
-    vector: string;
+    weight: {
+        fact: string;
+        price: string;
+    };
+    vector: {
+        focus: string;
+        constraints: string;
+    };
     filter: string;
     anchor: string;
 }

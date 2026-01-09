@@ -16,120 +16,76 @@
 
 ---
 
-## 2. Product Philosophy
+## 2. Product Philosophy (V2: Architecture of Meaning)
 
-1.  **Quiz, not Form:** Мы не «собираем данные», мы «исследуем героя». Процесс должен быть дофаминовым, а не бюрократическим.
-2.  **Guided Writing:** Пользователь никогда не пишет с нуля. Мы даем «AI-чипы» (подсказки) и примеры.
-3.  **Status First:** Алгоритм отсекает «воду» и выделяет цифры, бренды и твердые результаты.
+1.  **Architecture of Meaning > Resume:** Мы не "улучшаем резюме", мы строим **архитектуру смысла**, отвечающую на вопрос "Почему с тобой стоит/не стоит иметь дело".
+2.  **Conflict is Value:** Текст должен содержать напряжение. "Я делаю X, потому что не делаю Y".
+3.  **Price = Trust:** Мы спрашиваем не только о победах, но и о цене, которую за них заплатили.
 
 ---
 
-## 3. The "Intro" Algorithm (Logical Core)
+## 3. The "Intro" Algorithm (V2 Core)
 
-Генерация строится на 5-ступенчатой структуре нарратива:
+Генерация строится на новой 5-ступенчатой структуре:
 
-1.  **The Frame (Оптика):** Мета-роль. Не «Маркетолог», а «Архитектор трафика».
-2.  **The Weight (Вес):** Твердые доказательства. Экзиты, выручка, известные бренды, MAU.
-3.  **The Vector (Вектор):** Текущий фокус. Над чем ведется работа прямо сейчас.
-4.  **The Filter (Фильтр):** Запрос к миру. Кого ищем, кого отсекаем (Anti-goals).
-5.  **The Anchor (Якорь):** Человеческая деталь. Хобби, спорт, локация.
+1.  **The Frame (Игра):** Какую игру вы играете? (Вместо "Кто вы?"). Оптика, а не должность.
+2.  **The Weight (Вес):**
+    *   **Fact:** Проверяемый результат.
+    *   **Price:** Цена достижения (ошибки, время, нервы).
+3.  **The Vector (Настоящее):**
+    *   **Focus:** Куда направлено 80% внимания (глагол + объект).
+    *   **Constraints:** От чего отказались (Что я НЕ делаю).
+4.  **The Filter (Границы):** С кем точно не по пути.
+5.  **The Anchor (Человеческая трещина):** Деталь, ломающая образ. Не "хобби", а странность.
 
 ---
 
 ## 4. User Flow
 
-### Step 0: Archetype Selection
-Пользователь выбирает роль, чтобы настроить тональность вопросов:
-* *Founder* (Метрики, Видение)
-* *Engineer/Trader* (Стек, PnL, Алгоритмы)
-* *Corporate* (Команды, Бюджеты)
+### Step 0: Optical Position (Archetype)
+Вместо ролей — **оптика взгляда на мир**:
+*   *Founder*: "Я принимаю решения без разрешения".
+*   *Engineer*: "Я доверяю только работающим системам".
+*   *Corporate*: "Я усиливаю сложные организации".
 
 ### Step 1-5: The Quiz (Interactive Wizard)
-Экран с одним активным вопросом.
-* **UI:** `Textarea` + `Chips` (готовые варианты ответов).
-* **Feature:** ✨ **AI Hint**. Кнопка возле инпута. Если пользователь написал "Делал стартап", AI предлагает заменить на "Вырастил стартап с 0 до $1M ARR".
+Экран с вопросами. Для шагов **Weight** и **Vector** предусмотрен режим **Dual Input** (два поля рядом).
+
+*   **UI:** `Textarea` + `Chips` (готовые варианты).
+*   **Feature:** ✨ **AI Hint V2**. Подсказки должны делать текст более жестким и конкретным ("Не масштабируюсь" вместо "Фокус на качестве").
 
 ### Step 6: Generation & Selection
-Система генерирует 3 варианта визитки на выбор:
-1.  **The Legend:** Сторителлинг, высокий слог (для сайта/блога).
-2.  **The Pitch:** Буллиты, только факты (для Telegram-био).
-3.  **The Networker:** Приветливый, focus-oriented (для интро в чатах).
+Система генерирует 3 варианта:
+
+1.  **The Legend:** Формула: Игра → Контекст → Цена → Напряжение → Якорь.
+2.  **The Pitch:** Формула: Факт → Фокус → Ограничение → Фильтр.
+3.  **The Networker:** Формула: Оптика + Отсечение ("Если мы совпадаем — есть о чем говорить").
 
 ---
 
 ## 5. Technical Architecture
 
-### Tech Stack
-* **Frontend Framework:** Next.js 14+ (App Router).
-* **Language:** TypeScript.
-* **UI Library:** **HeroUI (v2)** + Tailwind CSS.
-    * *Why:* Glassmorphism, готовые компоненты (Cards, Progress, Chips), эстетика.
-* **Animation:** Framer Motion (для плавных переходов между вопросами).
-* **Database & Auth:** **Supabase** (PostgreSQL).
-* **AI Engine:** **Vercel AI SDK**.
-    * *Generator Model:** **Anthropic Claude 3.5 Sonnet** (лучшая литературность).
-    * *Helper Model:** **GPT-4o-mini** (дешевые подсказки на лету).
-
-### Data Schema (Draft)
+### Data Schema Update
 ```sql
-users (
-  id uuid primary key,
-  email text,
-  created_at timestamp
-)
-
 profiles (
-  user_id uuid references users,
-  archetype text, -- 'founder', 'engineer', etc.
+  ...
+  archetype text, -- 'founder', 'engineer', 'corporate' (new meanings)
   frame text,
-  weight jsonb, -- array of strings
-  vector text,
+  weight_fact text, -- NEW
+  weight_price text, -- NEW
+  vector_focus text, -- NEW
+  vector_constraints text, -- NEW
   filter text,
   anchor text
 )
-
-generations (
-  id uuid primary key,
-  user_id uuid references users,
-  output_text text,
-  style text, -- 'legend', 'pitch', 'networker'
-  created_at timestamp
-)
-
 ```
 
 ---
 
-## 6. Functional Requirements (MVP)
-
-| Feature | Priority | Description |
-| --- | --- | --- |
-| **Auth** | High | Вход через Google (Supabase Auth). Можно пропустить для демо, но нужно для сохранения. |
-| **Quiz Engine** | Critical | Пошаговая форма с сохранением стейта (Zustand/React Hook Form). |
-| **Smart Hints** | High | Статические чипы-подсказки под каждым полем. |
-| **AI Generation** | Critical | Стриминг ответа от Claude 3.5 Sonnet. |
-| **Copy to Clipboard** | Medium | Кнопка копирования результата с сохранением форматирования. |
-| **History** | Low | Возможность посмотреть прошлые генерации. |
-
----
-
-## 7. UI/UX Guidelines (HeroUI)
-
-* **Theme:** Dark Mode по умолчанию.
-* **Style:** Clean, Minimal, "Cyber-Corporate".
-* **Key Components:**
-* `Card` с `backdrop-blur` для основного контейнера.
-* `Progress` с градиентом для индикации шагов.
-* `Skeleton` для состояния загрузки AI-ответа.
-* `Snippet` для отображения финального текста.
-
-
-
----
-
-## 8. Prompt Engineering Strategy
+## 8. Prompt Engineering Strategy (V2)
 
 **System Prompt Role:**
-"Ты — редактор биографий для Forbes и опытный нетворкер. Твоя задача — взять сырые ответы пользователя и упаковать их в статусную самопрезентацию. Ты ненавидишь канцелярит, клише ('коммуникабельный', 'ответственный') и воду. Ты любишь глаголы действия, цифры и структуру."
+"Ты — архитектор смыслов. Твоя задача — превратить ответы в инструмент позиционирования. Ты ищешь конфликты ('делаю X, не делаю Y') и цену результата. Ты ненавидишь 'успешный успех'. Ты усиливаешь различия."
 
-**Temperature:** 0.7 (достаточно креативно, но структурировано).
+**Temperature:** 0.7.
+
